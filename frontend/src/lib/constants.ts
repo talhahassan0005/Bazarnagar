@@ -10,9 +10,9 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Free",
     price: 0,
     productLimit: 50,
-    imageLimit: 4,
+    imageLimit: 5,
     videoLimit: 0,
-    highlights: ["50 products", "4 images per product", "Public shop link"],
+    highlights: ["50 products", "5 images per product", "Public shop link"],
   },
   basic: {
     id: "basic",

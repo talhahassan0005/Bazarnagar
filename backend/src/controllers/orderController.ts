@@ -163,6 +163,20 @@ export const updateOrderStatus = asyncHandler(async (req: Request, res: Response
   const order = await Order.findOne({ _id: req.params.id, storeId });
   if (!order) throw new ApiError(404, "Order not found");
 
+  // Orders created before delivery charges were introduced did not have a
+  // subtotal field. Calling `save()` for a status-only change still validates
+  // the whole document, so populate the missing historical values first.
+  // This keeps old orders manageable without altering their item prices.
+  if (order.subtotal == null) {
+    order.subtotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  }
+  if (order.deliveryFee == null) {
+    order.deliveryFee = Math.max(0, (order.total ?? order.subtotal) - order.subtotal);
+  }
+  if (order.total == null) {
+    order.total = order.subtotal + order.deliveryFee;
+  }
+
   const changed = order.status !== status;
   order.status = status;
   if (changed) order.statusHistory = [...(order.statusHistory ?? []), { status, at: new Date() }];
