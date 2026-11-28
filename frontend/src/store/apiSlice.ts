@@ -96,7 +96,9 @@ export const apiSlice = createApi({
       query: (body) => ({ url: "/auth/signup", method: "POST", body }),
     }),
     verifyEmail: builder.mutation<SellerAuthResponse, { token: string }>({
-      query: (body) => ({ url: "/auth/verify-email", method: "POST", body }),
+      // A stalled proxy/API must not leave the person on the verification
+      // screen forever. The page handles this timeout and offers a retry path.
+      query: (body) => ({ url: "/auth/verify-email", method: "POST", body, timeout: 15_000 }),
     }),
     resendVerification: builder.mutation<{ ok: true }, { email: string }>({
       query: (body) => ({ url: "/auth/resend-verification", method: "POST", body }),

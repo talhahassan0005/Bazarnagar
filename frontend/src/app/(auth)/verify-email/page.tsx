@@ -40,7 +40,14 @@ function VerifyEmail() {
         dispatch(addToast("Email verified — your account is active. Let's set up your store.", "success"));
         router.replace("/dashboard/store");
       })
-      .catch((err) => setError(getErrorMessage(err, "Could not verify your email.")));
+      .catch((err) => {
+        const timedOut = (err as { status?: unknown })?.status === "TIMEOUT_ERROR";
+        setError(
+          timedOut
+            ? "Verification is taking too long. Please try the link again, or request a fresh verification email."
+            : getErrorMessage(err, "Could not verify your email.")
+        );
+      });
   }, [token, verify, dispatch, router]);
 
   if (error) {
