@@ -95,7 +95,7 @@ export const apiSlice = createApi({
     signupSeller: builder.mutation<{ needsVerification: true; email: string }, SignupInput>({
       query: (body) => ({ url: "/auth/signup", method: "POST", body }),
     }),
-    verifyEmail: builder.mutation<SellerAuthResponse, { token: string }>({
+    verifyEmail: builder.mutation<{ ok: true }, { token: string }>({
       // A stalled proxy/API must not leave the person on the verification
       // screen forever. The page handles this timeout and offers a retry path.
       query: (body) => ({ url: "/auth/verify-email", method: "POST", body, timeout: 15_000 }),
@@ -547,14 +547,6 @@ type AppStartListening = TypedStartListening<unknown, ThunkDispatch<unknown, unk
 export function setupAuthListeners(startListening: AppStartListening) {
   startListening({
     matcher: apiSlice.endpoints.loginSeller.matchFulfilled,
-    effect: (action, api) => {
-      setToken(action.payload.token);
-      api.dispatch(setSellerSession(action.payload.seller));
-    },
-  });
-
-  startListening({
-    matcher: apiSlice.endpoints.verifyEmail.matchFulfilled,
     effect: (action, api) => {
       setToken(action.payload.token);
       api.dispatch(setSellerSession(action.payload.seller));

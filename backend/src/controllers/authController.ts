@@ -122,7 +122,8 @@ const verifySchema = z.object({ token: z.string().min(32) });
 
 /**
  * POST /api/auth/verify-email: the seller clicked the emailed link. Mark the
- * email verified and log them straight in.
+ * email verified. Deliberately do not issue a session here: the link may be
+ * opened in a different browser profile or device from the signup tab.
  */
 export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   const { token } = verifySchema.parse(req.body);
@@ -143,8 +144,7 @@ export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
     sendWelcome(seller.email, welcomeSellerEmail(seller.name));
   }
 
-  const jwt = signToken({ sub: seller.id, role: "seller" });
-  res.json({ token: jwt, seller: seller.toJSON() });
+  res.json({ ok: true });
 });
 
 const resendSchema = z.object({ email: z.string().trim().toLowerCase().email() });

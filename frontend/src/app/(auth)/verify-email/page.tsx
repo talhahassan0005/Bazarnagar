@@ -1,18 +1,17 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { Button, Spinner } from "@/components/ui";
 import { AuthCard } from "@/components/auth/AuthCard";
-import { useAppDispatch } from "@/store/hooks";
-import { addToast } from "@/store/uiSlice";
 import { useVerifyEmailMutation } from "@/store/apiSlice";
 import { getErrorMessage } from "@/lib/utils";
 
 /**
- * Page the verification email links to: `/verify-email?token=…`. Verifies
- * the seller's email, logs them in and sends them to set up their store.
+ * Page the verification email links to: `/verify-email?token=…`. It verifies
+ * the seller without creating a browser session on the device that opened the
+ * email, which may not be the device/profile used for signup.
  */
 export default function VerifyEmailPage() {
   return (
@@ -23,11 +22,10 @@ export default function VerifyEmailPage() {
 }
 
 function VerifyEmail() {
-  const router = useRouter();
-  const dispatch = useAppDispatch();
   const token = useSearchParams().get("token") ?? "";
   const [verify] = useVerifyEmailMutation();
   const [error, setError] = useState(token ? "" : "This page needs the link from your verification email.");
+  const [verified, setVerified] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -37,8 +35,7 @@ function VerifyEmail() {
     verify({ token })
       .unwrap()
       .then(() => {
-        dispatch(addToast("Email verified — your account is active. Let's set up your store.", "success"));
-        router.replace("/dashboard/store");
+        setVerified(true);
       })
       .catch((err) => {
         const timedOut = (err as { status?: unknown })?.status === "TIMEOUT_ERROR";
@@ -48,7 +45,25 @@ function VerifyEmail() {
             : getErrorMessage(err, "Could not verify your email.")
         );
       });
-  }, [token, verify, dispatch, router]);
+  }, [token, verify]);
+
+  if (verified) {
+    return (
+      <AuthCard
+        title="Email verified"
+        subtitle="Your seller account is now active."
+        icon={<MailCheck className="h-5 w-5" />}
+        footer={{ text: "Already signed in?", linkText: "Go to dashboard", href: "/dashboard" }}
+      >
+        <p className="text-sm text-slate-600">
+          Return to the browser tab where you created your account and log in with your email and password.
+        </p>
+        <Button href="/login?role=seller" fullWidth className="mt-4">
+          Go to log in
+        </Button>
+      </AuthCard>
+    );
+  }
 
   if (error) {
     return (
