@@ -24,6 +24,7 @@ import { Settings } from "../models/Settings";
 import { HomeSettings, getHomeSettingsData } from "../models/HomeSettings";
 import { addBillingPeriod } from "../lib/plans";
 import { deleteR2Urls } from "../lib/storage";
+import { AnalyticsEvent, ANALYTICS_EVENT_TYPES } from "../models/AnalyticsEvent";
 import { ApiError, asyncHandler } from "../lib/helpers";
 import { env } from "../config/env";
 
@@ -1104,4 +1105,143 @@ export const updateHomeSettingsHandler = asyncHandler(async (req: Request, res: 
   const data = homeSettingsSchema.parse(req.body);
   await HomeSettings.findOneAndUpdate({ key: "home" }, { $set: data }, { upsert: true });
   res.json(await getHomeSettingsData());
+});
+
+/* ----------------------------- Date-wise Analytics ----------------------------- */
+
+const analyticsQuerySchema = z.object({
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+});
+
+function analyticsDateFilter(query: z.infer<typeof analyticsQuerySchema>) {
+  const filter: Record<string, unknown> = {};
+  if (query.from || query.to) {
+    filter.createdAt = {
+      ...(query.from ? { $gte: new Date(query.from) } : {}),
+      ...(query.to ? { $lte: new Date(query.to) } : {}),
+    };
+  }
+  return filter;
+}
+
+/**
+ * GET /api/admin/analytics — daily aggregated event counts.
+ * Returns rows grouped by date (Pakistan time), newest first.
+ */
+export const getAnalytics = asyncHandler(async (req: Request, res: Response) => {
+  const query = analyticsQuerySchema.parse(req.query);
+  const match = analyticsDateFilter(query);
+
+  const rows = await AnalyticsEvent.aggregate<{
+    _id: { date: string; type: string };
+    count: number;
+  }>([
+    { $match: match },
+    {
+      $group: {
+        _id: {
+          date: {
+            $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Karachi" },
+          },
+          type: "$type",
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { "_id.date": -1 } },
+  ]);
+
+  const byDate = new Map<string, Record<string, number>>();
+  for (const row of rows) {
+    const entry = byDate.get(row._id.date) ?? {};
+    entry[row._id.type] = row.count;
+    byDate.set(row._id.date, entry);
+  }
+
+  const days = [...byDate.entries()].map(([date, counts]) => ({
+    date,
+    storeViews: counts["store.view"] ?? 0,
+    productViews: counts["product.view"] ?? 0,
+    whatsappClicks: (counts["store.whatsapp_click"] ?? 0) + (counts["product.whatsapp_click"] ?? 0),
+    addToCart: counts["product.add_to_cart"] ?? 0,
+    buyNow: counts["product.buy_now"] ?? 0,
+    socialClicks: counts["social.click"] ?? 0,
+    searches: counts["search"] ?? 0,
+  }));
+
+  const totals = days.reduce(
+    (t, d) => ({
+      storeViews: t.storeViews + d.storeViews,
+      productViews: t.productViews + d.productViews,
+      whatsappClicks: t.whatsappClicks + d.whatsappClicks,
+      addToCart: t.addToCart + d.addToCart,
+      buyNow: t.buyNow + d.buyNow,
+      socialClicks: t.socialClicks + d.socialClicks,
+      searches: t.searches + d.searches,
+    }),
+    { storeViews: 0, productViews: 0, whatsappClicks: 0, addToCart: 0, buyNow: 0, socialClicks: 0, searches: 0 }
+  );
+
+  res.json({ days, totals });
+});
+
+/** GET /api/admin/analytics/export — daily analytics as CSV. */
+export const exportAnalytics = asyncHandler(async (req: Request, res: Response) => {
+  const query = analyticsQuerySchema.parse(req.query);
+  const match = analyticsDateFilter(query);
+
+  const rows = await AnalyticsEvent.aggregate<{
+    _id: { date: string; type: string };
+    count: number;
+  }>([
+    { $match: match },
+    {
+      $group: {
+        _id: {
+          date: {
+            $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Karachi" },
+          },
+          type: "$type",
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { "_id.date": -1 } },
+  ]);
+
+  const byDate = new Map<string, Record<string, number>>();
+  for (const row of rows) {
+    const entry = byDate.get(row._id.date) ?? {};
+    entry[row._id.type] = row.count;
+    byDate.set(row._id.date, entry);
+  }
+
+  const header = [
+    "Date",
+    "Store Views",
+    "Product Views",
+    "WhatsApp Clicks",
+    "Add to Cart",
+    "Buy Now",
+    "Social Clicks",
+    "Searches",
+  ];
+
+  const csvRows = [...byDate.entries()].map(([date, counts]) => [
+    date,
+    counts["store.view"] ?? 0,
+    counts["product.view"] ?? 0,
+    (counts["store.whatsapp_click"] ?? 0) + (counts["product.whatsapp_click"] ?? 0),
+    counts["product.add_to_cart"] ?? 0,
+    counts["product.buy_now"] ?? 0,
+    counts["social.click"] ?? 0,
+    counts["search"] ?? 0,
+  ]);
+
+  const csv = [header, ...csvRows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+  const stamp = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="bazarnagar-analytics-${stamp}.csv"`);
+  res.send(`\uFEFF${csv}\r\n`);
 });

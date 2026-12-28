@@ -598,6 +598,22 @@ export interface ActivityLogPage {
   pages: number;
 }
 
+export interface AnalyticsDayRow {
+  date: string;
+  storeViews: number;
+  productViews: number;
+  whatsappClicks: number;
+  addToCart: number;
+  buyNow: number;
+  socialClicks: number;
+  searches: number;
+}
+
+export interface AnalyticsData {
+  days: AnalyticsDayRow[];
+  totals: Omit<AnalyticsDayRow, "date">;
+}
+
 export interface CountRow {
   key: string;
   count: number;

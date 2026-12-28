@@ -21,6 +21,7 @@ import {
   ClipboardList,
   ClipboardCheck,
   Share2,
+  TrendingUp,
 } from "lucide-react";
 import { DashboardShell } from "./DashboardShell";
 import type { NavItem } from "./SidebarNav";
@@ -40,6 +41,7 @@ const NAV: NavItem[] = [
   { group: "Moderation", label: "Product Review", href: "/admin/moderation", icon: ShieldCheck },
   { group: "Moderation", label: "Customer Reviews", href: "/admin/reviews", icon: Star },
 
+  { group: "Insights", label: "Date-wise Analytics", href: "/admin/analytics", icon: TrendingUp },
   { group: "Insights", label: "Activity Log", href: "/admin/activity", icon: History },
   { group: "Insights", label: "Data Summary", href: "/admin/data", icon: BarChart3 },
   { group: "Insights", label: "Search Insights", href: "/admin/search-insights", icon: SearchCheck },

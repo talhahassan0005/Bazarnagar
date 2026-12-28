@@ -15,6 +15,7 @@ import {
   isBoosted,
   lowestVariantInfo,
 } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency";
 
 /** Customer-facing product card (SRS §7.2). */
 export function ProductCard({
@@ -32,6 +33,7 @@ export function ProductCard({
   const discount = discountPercent(product);
   const variantInfo = lowestVariantInfo(product);
   const hasVariants = !!variantInfo;
+  const { formatConverted } = useCurrency();
 
   return (
     <div
@@ -76,22 +78,22 @@ export function ProductCard({
             <>
               <span className="text-base font-semibold text-slate-900">
                 <span className="mr-0.5 text-xs font-normal text-slate-400">from</span>
-                {formatPrice(variantInfo!.effective)}
+                {formatConverted(variantInfo!.effective)}
               </span>
               {variantInfo!.discountPercent > 0 && (
                 <span className="text-xs text-slate-400 line-through">
-                  {formatPrice(variantInfo!.original)}
+                  {formatConverted(variantInfo!.original)}
                 </span>
               )}
             </>
           ) : (
             <>
               <span className="text-base font-semibold text-slate-900">
-                {formatPrice(effectivePrice(product))}
+                {formatConverted(effectivePrice(product))}
               </span>
               {discount && (
                 <span className="text-xs text-slate-400 line-through">
-                  {formatPrice(product.price)}
+                  {formatConverted(product.price)}
                 </span>
               )}
             </>

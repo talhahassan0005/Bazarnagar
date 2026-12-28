@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency";
 
 interface VariantOption {
   label: string;
@@ -54,6 +55,8 @@ export function ProductVariantSelector({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const { formatConverted } = useCurrency();
+
   if (!variants || variants.length === 0) return null;
 
   function notifyParent(sel: Record<number, number>) {
@@ -100,16 +103,16 @@ export function ProductVariantSelector({
                   {hasDiscount ? (
                     <span className="ml-1.5 inline-flex items-baseline gap-1">
                       <span className={`text-xs font-semibold ${active ? "text-brand-600" : "text-green-600"}`}>
-                        {formatPrice(effective)}
+                        {formatConverted(effective)}
                       </span>
                       <span className="text-xs line-through text-slate-400">
-                        {formatPrice(opt.price)}
+                        {formatConverted(opt.price)}
                       </span>
                       <span className="text-xs text-red-500">-{opt.discountPercent}%</span>
                     </span>
                   ) : (
                     <span className={`ml-1.5 text-xs ${active ? "text-brand-600" : "text-slate-500"}`}>
-                      {formatPrice(opt.price)}
+                      {formatConverted(opt.price)}
                     </span>
                   )}
                 </button>

@@ -36,6 +36,8 @@ import {
   updateBoostConfig,
   getHomeSettingsHandler,
   updateHomeSettingsHandler,
+  getAnalytics,
+  exportAnalytics,
 } from "../controllers/adminController";
 import { getAllReviews, moderateReview } from "../controllers/reviewController";
 import {
@@ -117,5 +119,8 @@ router.patch("/ad-settings", updateAdSettings);
 
 router.get("/home-settings", getHomeSettingsHandler);
 router.patch("/home-settings", updateHomeSettingsHandler);
+
+router.get("/analytics", getAnalytics);
+router.get("/analytics/export", exportAnalytics);
 
 export default router;

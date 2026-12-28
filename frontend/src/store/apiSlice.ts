@@ -25,6 +25,7 @@ import type {
   SocialClickPeriod,
   SocialClickReport,
   AdminSocialClickRow,
+  AnalyticsData,
   StorageUsage,
   StoreReviewItem,
   ManualPaymentSettings,
@@ -398,6 +399,9 @@ export const apiSlice = createApi({
     getStoreSocialClicks: builder.query<SocialClickReport, { storeId: string; days: SocialClickPeriod }>({
       query: ({ storeId, days }) => ({ url: `/admin/stores/${storeId}/social-clicks`, params: { days } }),
     }),
+    getAnalytics: builder.query<AnalyticsData, { from?: string; to?: string }>({
+      query: (params) => ({ url: "/admin/analytics", params }),
+    }),
     getStorageUsage: builder.query<StorageUsage, "paid" | "all">({
       query: (scope) => ({ url: "/admin/storage", params: { scope } }),
     }),
@@ -693,4 +697,5 @@ export const {
   useGetHomeSettingsQuery,
   useGetAdminHomeSettingsQuery,
   useUpdateHomeSettingsMutation,
+  useGetAnalyticsQuery,
 } = apiSlice;

@@ -9,6 +9,7 @@ import { StoreMap } from "@/components/storefront/StoreMap";
 import { ShareStoreButton } from "@/components/domain/ShareStoreButton";
 import { StoreWhatsAppButton } from "@/components/storefront/StoreWhatsAppLink";
 import { StoreSocialLinks } from "@/components/storefront/StoreSocialLinks";
+import { CurrencySwitcher } from "@/components/storefront/CurrencySwitcher";
 import type { Store } from "@/lib/types";
 
 /** Public shop page header (SRS §7.1). */
@@ -53,7 +54,8 @@ export function StoreHeader({ store }: { store: Store }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <CurrencySwitcher />
             <ShareStoreButton store={store} />
             {store.showLocation && store.mapsLink && (
               <Button

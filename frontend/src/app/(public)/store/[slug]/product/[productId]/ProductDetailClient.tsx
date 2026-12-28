@@ -24,6 +24,7 @@ import {
   useGetStoreProductsQuery,
 } from "@/store/apiSlice";
 import { discountPercent, effectivePrice, formatCount, formatPrice } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency";
 import { API_BASE } from "@/lib/api";
 import type { Store } from "@/lib/types";
 
@@ -177,6 +178,7 @@ export function ProductDetailClient() {
   const { store } = product;
   const discount = discountPercent(product);
   const displayPrice = variantPrice ?? effectivePrice(product);
+  const { formatConverted } = useCurrency();
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
@@ -250,10 +252,10 @@ export function ProductDetailClient() {
           </div>
 
           <div className="mt-3 flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-slate-900">{formatPrice(displayPrice)}</span>
+            <span className="text-3xl font-bold text-slate-900">{formatConverted(displayPrice)}</span>
             {discount && !(product.variants && product.variants.length > 0) && (
               <>
-                <span className="text-lg text-slate-400 line-through">{formatPrice(product.price)}</span>
+                <span className="text-lg text-slate-400 line-through">{formatConverted(product.price)}</span>
                 <Badge tone="red">{discount}% OFF</Badge>
               </>
             )}

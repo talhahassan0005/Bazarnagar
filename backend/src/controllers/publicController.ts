@@ -8,6 +8,7 @@ import { ratingSummary } from "./reviewController";
 import { withoutStats } from "../lib/publicJson";
 import { SearchLog, SEARCH_LOG_MAX_PRODUCTS } from "../models/SearchLog";
 import { SocialClick, SOCIAL_PLATFORMS } from "../models/SocialClick";
+import { AnalyticsEvent } from "../models/AnalyticsEvent";
 import { sendMail } from "../lib/mailer";
 import { env } from "../config/env";
 
@@ -36,6 +37,7 @@ export const getStoreBySlug = asyncHandler(async (req: Request, res: Response) =
   if (!insider) {
     await Store.updateOne({ _id: store._id }, { $inc: { views: 1 } });
     store.views += 1;
+    AnalyticsEvent.create({ type: "store.view", storeId: store._id }).catch(() => {});
   }
 
   const { Seller } = await import("../models/Seller");
@@ -118,6 +120,7 @@ export const getProduct = asyncHandler(async (req: Request, res: Response) => {
   if (!isOwner && !isAdmin) {
     await Product.updateOne({ _id: product._id }, { $inc: { views: 1 } });
     product.views += 1;
+    AnalyticsEvent.create({ type: "product.view", storeId: product.storeId, productId: product._id }).catch(() => {});
   }
 
   const rating = await ratingSummary(product._id as Parameters<typeof ratingSummary>[0]);
@@ -225,6 +228,7 @@ export const searchProducts = asyncHandler(async (req: Request, res: Response) =
       resultCount: products.length,
       productIds: products.slice(0, SEARCH_LOG_MAX_PRODUCTS).map((p) => p._id),
     }).catch((err) => console.error("Failed to log search:", err));
+    AnalyticsEvent.create({ type: "search" }).catch(() => {});
   }
 
   res.json(
@@ -254,6 +258,8 @@ export const trackButtonClick = asyncHandler(async (req: Request, res: Response)
   if (store && !isOwnerOrAdmin(req, store.sellerId)) {
     const inc = { $inc: { [BUTTON_FIELD[button]]: 1 } };
     await Promise.all([Product.updateOne({ _id: product._id }, inc), Store.updateOne({ _id: store._id }, inc)]);
+    const eventType = button === "add_to_cart" ? "product.add_to_cart" : "product.buy_now";
+    AnalyticsEvent.create({ type: eventType, storeId: store._id, productId: product._id }).catch(() => {});
   }
   res.json({ ok: true });
 });
@@ -267,6 +273,7 @@ export const trackStoreWhatsappClick = asyncHandler(async (req: Request, res: Re
   const store = await Store.findOne({ _id: req.params.id, status: "active" }).select("sellerId");
   if (store && !isOwnerOrAdmin(req, store.sellerId)) {
     await Store.updateOne({ _id: store._id }, { $inc: { whatsappClicks: 1 } });
+    AnalyticsEvent.create({ type: "store.whatsapp_click", storeId: store._id }).catch(() => {});
   }
   res.json({ ok: true });
 });
@@ -284,6 +291,7 @@ export const trackSocialClick = asyncHandler(async (req: Request, res: Response)
   const store = await Store.findOne({ _id: req.params.id, status: "active" }).select("sellerId socials");
   if (store && store.socials?.[platform] && !isOwnerOrAdmin(req, store.sellerId)) {
     await SocialClick.create({ storeId: store._id, platform });
+    AnalyticsEvent.create({ type: "social.click", storeId: store._id, platform }).catch(() => {});
   }
   res.json({ ok: true });
 });
@@ -387,6 +395,39 @@ export const submitContactForm = asyncHandler(async (req: Request, res: Response
   res.json({ ok: true });
 });
 
+/* ----------------------------- Exchange rates ----------------------------- */
+
+const SUPPORTED_CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED", "SAR", "CAD", "AUD"] as const;
+
+let rateCache: { rates: Record<string, number>; fetchedAt: number } | null = null;
+const RATE_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+
+async function fetchRates(): Promise<Record<string, number>> {
+  if (rateCache && Date.now() - rateCache.fetchedAt < RATE_CACHE_TTL) return rateCache.rates;
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/PKR");
+    const json = await res.json() as { result: string; rates?: Record<string, number> };
+    if (json.result === "success" && json.rates) {
+      const filtered: Record<string, number> = {};
+      for (const c of SUPPORTED_CURRENCIES) {
+        if (json.rates[c] != null) filtered[c] = json.rates[c];
+      }
+      rateCache = { rates: filtered, fetchedAt: Date.now() };
+      return filtered;
+    }
+  } catch (err) {
+    console.error("Failed to fetch exchange rates:", err);
+  }
+  return rateCache?.rates ?? { PKR: 1 };
+}
+
+/** GET /api/public/exchange-rates — PKR-based exchange rates for supported currencies. */
+export const getExchangeRates = asyncHandler(async (_req: Request, res: Response) => {
+  const rates = await fetchRates();
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json({ base: "PKR", rates });
+});
+
 const reportSchema = z.object({
   reason: z.enum(["prohibited_product", "fake_product", "wrong_category", "spam", "other"]),
   details: z.string().max(1000).optional(),
@@ -451,6 +492,7 @@ export const trackWhatsappClick = asyncHandler(async (req: Request, res: Respons
       Product.updateOne({ _id: product._id }, { $inc: { whatsappClicks: 1 } }),
       Store.updateOne({ _id: store._id }, { $inc: { whatsappClicks: 1 } }),
     ]);
+    AnalyticsEvent.create({ type: "product.whatsapp_click", storeId: store._id, productId: product._id }).catch(() => {});
   }
   res.json({ ok: true });
 });
