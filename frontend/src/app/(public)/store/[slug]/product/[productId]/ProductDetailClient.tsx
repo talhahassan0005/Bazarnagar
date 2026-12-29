@@ -160,6 +160,7 @@ export function ProductDetailClient() {
   const { data: product, isLoading } = useGetProductQuery(productId);
   const [variantPrice, setVariantPrice] = useState<number | null>(null);
   const [variantLabel, setVariantLabel] = useState<string>("");
+  const { formatConverted } = useCurrency();
 
   if (isLoading) return <LoadingPanel label="Loading product…" />;
 
@@ -178,7 +179,6 @@ export function ProductDetailClient() {
   const { store } = product;
   const discount = discountPercent(product);
   const displayPrice = variantPrice ?? effectivePrice(product);
-  const { formatConverted } = useCurrency();
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
