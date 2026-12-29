@@ -28,7 +28,10 @@ import type { NavItem } from "./SidebarNav";
 import { Badge, LoadingPanel } from "@/components/ui";
 import { useAppSelector } from "@/store/hooks";
 
-const NAV: NavItem[] = [
+/** Flip to true to bring the Date-wise Analytics tab back in the sidebar. */
+const SHOW_DATE_ANALYTICS = false;
+
+const ALL_NAV: NavItem[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard, exact: true },
 
   { group: "Marketplace", label: "Sellers", href: "/admin/sellers", icon: Users },
@@ -56,6 +59,8 @@ const NAV: NavItem[] = [
 
   { group: "Site", label: "Home Catalog", href: "/admin/home-settings", icon: LayoutDashboard },
 ];
+
+const NAV = ALL_NAV.filter((n) => SHOW_DATE_ANALYTICS || n.href !== "/admin/analytics");
 
 /** Admin panel chrome (sidebar + header) with an auth guard. */
 export function AdminShell({ children }: { children: ReactNode }) {
