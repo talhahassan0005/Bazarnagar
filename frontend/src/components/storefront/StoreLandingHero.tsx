@@ -6,6 +6,7 @@ import type { Store } from "@/lib/types";
 import { ShareStoreButton } from "@/components/domain/ShareStoreButton";
 import { StoreWhatsAppLink } from "./StoreWhatsAppLink";
 import { StoreSocialLinks } from "./StoreSocialLinks";
+import { CurrencySwitcher } from "./CurrencySwitcher";
 
 /** Themed hero for a store's customizable landing page. */
 export function StoreLandingHero({
@@ -89,6 +90,7 @@ export function StoreLandingHero({
             <MessageCircle className="h-4 w-4" /> WhatsApp
           </StoreWhatsAppLink>
           <ShareStoreButton store={store} variant="hero" />
+          <CurrencySwitcher variant="hero" />
         </div>
       </div>
     </section>
