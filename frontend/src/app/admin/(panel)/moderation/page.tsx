@@ -1,5 +1,6 @@
 "use client";
 
+import { Paginated } from "@/components/domain/Pagination";
 import { useState } from "react";
 import { Check, FilePen, Flag, ShieldCheck, X } from "lucide-react";
 import { BrandLoader, Card, CardBody, Button, EmptyState } from "@/components/ui";
@@ -70,8 +71,10 @@ export default function AdminModerationPage() {
           description="No products are pending review right now."
         />
       ) : (
+        <Paginated items={queue} resetKey={"pending"}>
+        {(pageRows) => (
         <div className="space-y-4">
-          {queue.map((p) => (
+          {pageRows.map((p) => (
             <Card key={p.id}>
               <CardBody className="flex flex-col gap-4 sm:flex-row">
                 <img
@@ -119,6 +122,8 @@ export default function AdminModerationPage() {
             </Card>
           ))}
         </div>
+        )}
+        </Paginated>
       )}
     </>
   );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download, Search, ShoppingBag, UserCheck, Users } from "lucide-react";
 import { Avatar, BrandLoader, Button, Input } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
+import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
 import { StatCard } from "@/components/domain/StatCard";
 import { LoadError } from "@/components/domain/LoadError";
@@ -151,15 +152,19 @@ export default function AdminBuyersPage() {
           </form>
 
           <div className={cn(isFetching && "opacity-60 transition-opacity")}>
-            <DataTable
-              columns={columns}
-              rows={buyers}
-              empty={
-                <p className="py-10 text-center text-sm text-slate-400">
-                  {q ? "No buyers match your search." : "No buyers yet."}
-                </p>
-              }
-            />
+            <Paginated items={buyers} resetKey={q}>
+              {(pageRows) => (
+                <DataTable
+                columns={columns}
+                rows={pageRows}
+                empty={
+                  <p className="py-10 text-center text-sm text-slate-400">
+                    {q ? "No buyers match your search." : "No buyers yet."}
+                  </p>
+                }
+              />
+              )}
+            </Paginated>
           </div>
           <p className="mt-3 text-xs text-slate-400">
             Only buyers with an account are listed — guests who check out without signing up aren&apos;t included.

@@ -1190,6 +1190,21 @@ async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
     }
   }
 
+  // Show every day in the range, including quiet days with nothing in them.
+  const pktDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  const recorded = [...byDate.keys()].sort();
+  const start = query.from ? pktDay(new Date(query.from)) : recorded[0];
+  const end = query.to ? pktDay(new Date(query.to)) : pktDay(new Date());
+  if (start && end) {
+    const MAX_DAYS = 1100;
+    const cursor = new Date(`${start}T00:00:00Z`);
+    const last = new Date(`${end}T00:00:00Z`);
+    for (let n = 0; cursor <= last && n < MAX_DAYS; n++) {
+      row(cursor.toISOString().slice(0, 10));
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+  }
+
   const days = [...byDate.entries()]
     .map(([date, counts]) => ({ date, ...counts }))
     .sort((a, b) => b.date.localeCompare(a.date));

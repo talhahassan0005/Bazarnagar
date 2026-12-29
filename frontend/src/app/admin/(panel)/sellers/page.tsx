@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, ShieldCheck } from "lucide-react";
 import { Badge, BrandLoader, Button, ConfirmDialog, Modal, Textarea } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
+import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
 import { SubscriptionBadge } from "@/components/domain/StatusBadges";
 import { Avatar } from "@/components/ui";
@@ -254,11 +255,15 @@ export default function AdminSellersPage() {
         />
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        empty={<p className="py-10 text-center text-sm text-slate-400">No sellers found.</p>}
-      />
+      <Paginated items={rows} resetKey={q}>
+        {(pageRows) => (
+          <DataTable
+          columns={columns}
+          rows={pageRows}
+          empty={<p className="py-10 text-center text-sm text-slate-400">No sellers found.</p>}
+        />
+        )}
+      </Paginated>
 
       {reviewing && <KycReviewModal seller={reviewing} onClose={() => setReviewing(null)} />}
 

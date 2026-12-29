@@ -1,5 +1,6 @@
 "use client";
 
+import { Paginated } from "@/components/domain/Pagination";
 import { useState } from "react";
 import { Check, ExternalLink, Store as StoreIcon } from "lucide-react";
 import { Avatar, Badge, BrandLoader, Button, Card, EmptyState } from "@/components/ui";
@@ -177,11 +178,15 @@ export default function AdminStoreReviewPage() {
           }
         />
       ) : (
+        <Paginated items={data} resetKey={tab}>
+        {(pageRows) => (
         <div className={cn("space-y-3", isFetching && "opacity-60 transition-opacity")}>
-          {data.map((s) => (
+          {pageRows.map((s) => (
             <ReviewCard key={s.id} store={s} tab={tab} />
           ))}
         </div>
+        )}
+        </Paginated>
       )}
     </>
   );

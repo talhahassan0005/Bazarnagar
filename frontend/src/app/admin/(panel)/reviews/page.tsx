@@ -1,5 +1,6 @@
 "use client";
 
+import { Paginated } from "@/components/domain/Pagination";
 import { useState } from "react";
 import { Check, Star, X } from "lucide-react";
 import { BrandLoader, Button, Card, EmptyState } from "@/components/ui";
@@ -59,8 +60,10 @@ export default function AdminReviewsPage() {
           description="Customer reviews will appear here for moderation."
         />
       ) : (
+        <Paginated items={reviews} resetKey={"reviews"}>
+        {(pageRows) => (
         <div className="space-y-3">
-          {reviews.map((r) => (
+          {pageRows.map((r) => (
             <Card key={r.id} className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -104,6 +107,8 @@ export default function AdminReviewsPage() {
             </Card>
           ))}
         </div>
+        )}
+        </Paginated>
       )}
     </>
   );

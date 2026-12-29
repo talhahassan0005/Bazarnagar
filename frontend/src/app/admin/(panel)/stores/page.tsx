@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EyeOff, ExternalLink } from "lucide-react";
 import { Badge, BrandLoader, Button, ConfirmDialog } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
+import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
 import { CopyId } from "@/components/domain/CopyId";
 import { useGetAllStoresQuery, useUpdateStoreStatusMutation, useToggleStoreHideFromLandingMutation } from "@/store/apiSlice";
@@ -142,11 +143,15 @@ export default function AdminStoresPage() {
   return (
     <>
       <PageHeader title="Stores" description="View and moderate seller storefronts." />
-      <DataTable
-        columns={columns}
-        rows={data ?? []}
-        empty={<p className="py-10 text-center text-sm text-slate-400">No stores yet.</p>}
-      />
+      <Paginated items={data ?? []} resetKey={""}>
+        {(pageRows) => (
+          <DataTable
+          columns={columns}
+          rows={pageRows}
+          empty={<p className="py-10 text-center text-sm text-slate-400">No stores yet.</p>}
+        />
+        )}
+      </Paginated>
 
       <ConfirmDialog
         open={!!confirm}

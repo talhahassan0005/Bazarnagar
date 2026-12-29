@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExternalLink, Search, Trash2 } from "lucide-react";
 import { BrandLoader, Button, ConfirmDialog } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
+import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
 import { CategoryChips } from "@/components/domain/CategoryChips";
 import { CopyId } from "@/components/domain/CopyId";
@@ -117,11 +118,15 @@ export default function AdminProductsPage() {
         />
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        empty={<p className="py-10 text-center text-sm text-slate-400">No products match.</p>}
-      />
+      <Paginated items={rows} resetKey={`${q}|${mod}`}>
+        {(pageRows) => (
+          <DataTable
+          columns={columns}
+          rows={pageRows}
+          empty={<p className="py-10 text-center text-sm text-slate-400">No products match.</p>}
+        />
+        )}
+      </Paginated>
 
       <ConfirmDialog
         open={!!toDelete}

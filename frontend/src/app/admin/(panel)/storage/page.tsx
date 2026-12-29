@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExternalLink, Files, HardDrive, Store as StoreIcon } from "lucide-react";
 import { Badge, BrandLoader, Button } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
+import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
 import { StatCard } from "@/components/domain/StatCard";
 import { useGetStorageUsageQuery } from "@/store/apiSlice";
@@ -119,15 +120,19 @@ export default function AdminStoragePage() {
               tone="leaf"
             />
           </div>
-          <DataTable
-            columns={columns}
-            rows={data.rows.map((r) => ({ ...r, id: r.storeId }))}
-            empty={
-              <p className="py-10 text-center text-sm text-slate-400">
-                {scope === "paid" ? "No paid stores yet." : "No stores yet."}
-              </p>
-            }
-          />
+          <Paginated items={data.rows.map((r) => ({ ...r, id: r.storeId }))} resetKey={scope}>
+            {(pageRows) => (
+              <DataTable
+              columns={columns}
+              rows={pageRows}
+              empty={
+                <p className="py-10 text-center text-sm text-slate-400">
+                  {scope === "paid" ? "No paid stores yet." : "No stores yet."}
+                </p>
+              }
+            />
+            )}
+          </Paginated>
         </div>
       )}
     </>

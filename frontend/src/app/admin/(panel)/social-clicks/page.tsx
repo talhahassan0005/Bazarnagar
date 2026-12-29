@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarDays, ExternalLink, X } from "lucide-react";
 import { BrandLoader, Button } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
+import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
 import { LoadError } from "@/components/domain/LoadError";
 import { PeriodPicker, SocialClicksReport } from "@/components/domain/SocialClicksReport";
@@ -131,11 +132,15 @@ export default function AdminSocialClicksPage() {
         <BrandLoader />
       ) : (
         <div className={cn(isFetching && "opacity-60 transition-opacity")}>
-          <DataTable
-            columns={columns}
-            rows={data ?? []}
-            empty={<p className="py-10 text-center text-sm text-slate-400">No store has social links yet.</p>}
-          />
+          <Paginated items={data ?? []} resetKey={period}>
+            {(pageRows) => (
+              <DataTable
+              columns={columns}
+              rows={pageRows}
+              empty={<p className="py-10 text-center text-sm text-slate-400">No store has social links yet.</p>}
+            />
+            )}
+          </Paginated>
         </div>
       )}
     </>
