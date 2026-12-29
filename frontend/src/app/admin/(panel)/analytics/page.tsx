@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { BrandLoader, Button } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
 import { DataTable, type Column } from "@/components/domain/DataTable";
@@ -15,6 +15,8 @@ import type { AnalyticsDayRow } from "@/lib/types";
 
 type AnalyticsDayRowWithId = AnalyticsDayRow & { id: string };
 
+const PAGE_SIZE = 31;
+
 function dayBound(date: string, end: boolean): string | undefined {
   if (!date) return undefined;
   return new Date(`${date}T${end ? "23:59:59.999" : "00:00:00"}`).toISOString();
@@ -25,6 +27,7 @@ export default function AdminAnalyticsPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [downloading, setDownloading] = useState(false);
+  const [page, setPage] = useState(1);
 
   const params = {
     from: dayBound(fromDate, false),
@@ -40,6 +43,7 @@ export default function AdminAnalyticsPage() {
   function clearFilters() {
     setFromDate("");
     setToDate("");
+    setPage(1);
   }
 
   async function downloadCsv() {
@@ -59,7 +63,10 @@ export default function AdminAnalyticsPage() {
 
   const hasFilters = Boolean(fromDate || toDate);
 
-  const rows: AnalyticsDayRowWithId[] = (data?.days ?? []).map((d) => ({ ...d, id: d.date }));
+  const allRows: AnalyticsDayRowWithId[] = (data?.days ?? []).map((d) => ({ ...d, id: d.date }));
+  const pages = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const rows = allRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const columns: Column<AnalyticsDayRowWithId>[] = [
     {
@@ -167,7 +174,10 @@ export default function AdminAnalyticsPage() {
           <input
             type="date"
             value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -176,7 +186,10 @@ export default function AdminAnalyticsPage() {
           <input
             type="date"
             value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -218,6 +231,33 @@ export default function AdminAnalyticsPage() {
               </p>
             }
           />
+        </div>
+      )}
+      {pages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm text-slate-500">
+          <span>
+            Page {currentPage} of {pages} · {allRows.length} days
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+              leftIcon={<ChevronLeft className="h-4 w-4" />}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={currentPage >= pages}
+              onClick={() => setPage(currentPage + 1)}
+              rightIcon={<ChevronRight className="h-4 w-4" />}
+            >
+              Next
+            </Button>
+          </div>
         </div>
       )}
     </>
