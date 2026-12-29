@@ -1125,100 +1125,101 @@ function analyticsDateFilter(query: z.infer<typeof analyticsQuerySchema>) {
   return filter;
 }
 
-/**
- * GET /api/admin/analytics — daily aggregated event counts.
- * Returns rows grouped by date (Pakistan time), newest first.
- */
-export const getAnalytics = asyncHandler(async (req: Request, res: Response) => {
-  const query = analyticsQuerySchema.parse(req.query);
+const dayKey = { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Karachi" } };
+
+/** New documents per Pakistan day, e.g. new sellers / stores / products / buyers. */
+async function createdPerDay(model: Model<any>, match: Record<string, unknown>): Promise<Map<string, number>> {
+  const rows = await model.aggregate<{ _id: string; count: number }>([
+    { $match: match },
+    { $group: { _id: dayKey, count: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((r) => [r._id, r.count]));
+}
+
+const ANALYTICS_ZERO = {
+  newSellers: 0,
+  newStores: 0,
+  newProducts: 0,
+  newBuyers: 0,
+  storeViews: 0,
+  productViews: 0,
+  whatsappClicks: 0,
+  addToCart: 0,
+  buyNow: 0,
+  socialClicks: 0,
+  searches: 0,
+};
+
+/** Per-day platform activity (Pakistan dates, newest first) plus totals for the range. */
+async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
   const match = analyticsDateFilter(query);
 
-  const rows = await AnalyticsEvent.aggregate<{
-    _id: { date: string; type: string };
-    count: number;
-  }>([
-    { $match: match },
-    {
-      $group: {
-        _id: {
-          date: {
-            $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Karachi" },
-          },
-          type: "$type",
-        },
-        count: { $sum: 1 },
-      },
-    },
-    { $sort: { "_id.date": -1 } },
+  const [events, sellers, stores, products, buyers] = await Promise.all([
+    AnalyticsEvent.aggregate<{ _id: { date: string; type: string }; count: number }>([
+      { $match: match },
+      { $group: { _id: { date: dayKey, type: "$type" }, count: { $sum: 1 } } },
+    ]),
+    createdPerDay(Seller, match),
+    createdPerDay(Store, match),
+    createdPerDay(Product, match),
+    createdPerDay(Customer, match),
   ]);
 
-  const byDate = new Map<string, Record<string, number>>();
-  for (const row of rows) {
-    const entry = byDate.get(row._id.date) ?? {};
-    entry[row._id.type] = row.count;
-    byDate.set(row._id.date, entry);
+  const byDate = new Map<string, typeof ANALYTICS_ZERO>();
+  const row = (date: string) => {
+    let r = byDate.get(date);
+    if (!r) byDate.set(date, (r = { ...ANALYTICS_ZERO }));
+    return r;
+  };
+
+  for (const [date, n] of sellers) row(date).newSellers = n;
+  for (const [date, n] of stores) row(date).newStores = n;
+  for (const [date, n] of products) row(date).newProducts = n;
+  for (const [date, n] of buyers) row(date).newBuyers = n;
+  for (const { _id, count } of events) {
+    const r = row(_id.date);
+    switch (_id.type) {
+      case "store.view": r.storeViews += count; break;
+      case "product.view": r.productViews += count; break;
+      case "store.whatsapp_click":
+      case "product.whatsapp_click": r.whatsappClicks += count; break;
+      case "product.add_to_cart": r.addToCart += count; break;
+      case "product.buy_now": r.buyNow += count; break;
+      case "social.click": r.socialClicks += count; break;
+      case "search": r.searches += count; break;
+    }
   }
 
-  const days = [...byDate.entries()].map(([date, counts]) => ({
-    date,
-    storeViews: counts["store.view"] ?? 0,
-    productViews: counts["product.view"] ?? 0,
-    whatsappClicks: (counts["store.whatsapp_click"] ?? 0) + (counts["product.whatsapp_click"] ?? 0),
-    addToCart: counts["product.add_to_cart"] ?? 0,
-    buyNow: counts["product.buy_now"] ?? 0,
-    socialClicks: counts["social.click"] ?? 0,
-    searches: counts["search"] ?? 0,
-  }));
+  const days = [...byDate.entries()]
+    .map(([date, counts]) => ({ date, ...counts }))
+    .sort((a, b) => b.date.localeCompare(a.date));
 
   const totals = days.reduce(
-    (t, d) => ({
-      storeViews: t.storeViews + d.storeViews,
-      productViews: t.productViews + d.productViews,
-      whatsappClicks: t.whatsappClicks + d.whatsappClicks,
-      addToCart: t.addToCart + d.addToCart,
-      buyNow: t.buyNow + d.buyNow,
-      socialClicks: t.socialClicks + d.socialClicks,
-      searches: t.searches + d.searches,
-    }),
-    { storeViews: 0, productViews: 0, whatsappClicks: 0, addToCart: 0, buyNow: 0, socialClicks: 0, searches: 0 }
+    (t, d) => {
+      for (const k of Object.keys(ANALYTICS_ZERO) as (keyof typeof ANALYTICS_ZERO)[]) t[k] += d[k];
+      return t;
+    },
+    { ...ANALYTICS_ZERO }
   );
 
-  res.json({ days, totals });
+  return { days, totals };
+}
+
+/** GET /api/admin/analytics — daily activity (views, clicks, searches, new sellers/stores/products/buyers). */
+export const getAnalytics = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await dailyAnalytics(analyticsQuerySchema.parse(req.query)));
 });
 
 /** GET /api/admin/analytics/export — daily analytics as CSV. */
 export const exportAnalytics = asyncHandler(async (req: Request, res: Response) => {
-  const query = analyticsQuerySchema.parse(req.query);
-  const match = analyticsDateFilter(query);
-
-  const rows = await AnalyticsEvent.aggregate<{
-    _id: { date: string; type: string };
-    count: number;
-  }>([
-    { $match: match },
-    {
-      $group: {
-        _id: {
-          date: {
-            $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Karachi" },
-          },
-          type: "$type",
-        },
-        count: { $sum: 1 },
-      },
-    },
-    { $sort: { "_id.date": -1 } },
-  ]);
-
-  const byDate = new Map<string, Record<string, number>>();
-  for (const row of rows) {
-    const entry = byDate.get(row._id.date) ?? {};
-    entry[row._id.type] = row.count;
-    byDate.set(row._id.date, entry);
-  }
+  const { days } = await dailyAnalytics(analyticsQuerySchema.parse(req.query));
 
   const header = [
     "Date",
+    "New Sellers",
+    "New Stores",
+    "New Products",
+    "New Buyers",
     "Store Views",
     "Product Views",
     "WhatsApp Clicks",
@@ -1227,16 +1228,19 @@ export const exportAnalytics = asyncHandler(async (req: Request, res: Response) 
     "Social Clicks",
     "Searches",
   ];
-
-  const csvRows = [...byDate.entries()].map(([date, counts]) => [
-    date,
-    counts["store.view"] ?? 0,
-    counts["product.view"] ?? 0,
-    (counts["store.whatsapp_click"] ?? 0) + (counts["product.whatsapp_click"] ?? 0),
-    counts["product.add_to_cart"] ?? 0,
-    counts["product.buy_now"] ?? 0,
-    counts["social.click"] ?? 0,
-    counts["search"] ?? 0,
+  const csvRows = days.map((d) => [
+    d.date,
+    d.newSellers,
+    d.newStores,
+    d.newProducts,
+    d.newBuyers,
+    d.storeViews,
+    d.productViews,
+    d.whatsappClicks,
+    d.addToCart,
+    d.buyNow,
+    d.socialClicks,
+    d.searches,
   ]);
 
   const csv = [header, ...csvRows].map((r) => r.map(csvCell).join(",")).join("\r\n");

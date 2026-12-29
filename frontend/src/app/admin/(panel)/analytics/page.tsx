@@ -75,6 +75,24 @@ export default function AdminAnalyticsPage() {
       ),
     },
     {
+      header: "New Sellers",
+      cell: (r) => formatCount(r.newSellers),
+    },
+    {
+      header: "New Stores",
+      cell: (r) => formatCount(r.newStores),
+    },
+    {
+      header: "New Products",
+      hideOnMobile: true,
+      cell: (r) => formatCount(r.newProducts),
+    },
+    {
+      header: "New Buyers",
+      hideOnMobile: true,
+      cell: (r) => formatCount(r.newBuyers),
+    },
+    {
       header: "Store Views",
       cell: (r) => formatCount(r.storeViews),
     },
@@ -112,13 +130,17 @@ export default function AdminAnalyticsPage() {
     <>
       <PageHeader
         title="Date-wise Analytics"
-        description="Daily breakdown of views, clicks, and searches across the platform."
+        description="Daily breakdown of new sellers, stores, products, buyers, views, clicks and searches across the platform."
       />
 
       {/* Totals row */}
       {data && (
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {[
+            { label: "New Sellers", value: data.totals.newSellers },
+            { label: "New Stores", value: data.totals.newStores },
+            { label: "New Products", value: data.totals.newProducts },
+            { label: "New Buyers", value: data.totals.newBuyers },
             { label: "Store Views", value: data.totals.storeViews },
             { label: "Product Views", value: data.totals.productViews },
             { label: "WhatsApp", value: data.totals.whatsappClicks },
@@ -192,7 +214,7 @@ export default function AdminAnalyticsPage() {
             rows={rows}
             empty={
               <p className="py-10 text-center text-sm text-slate-400">
-                No analytics data yet. Events will appear here once visitors start browsing.
+                No activity in this period.
               </p>
             }
           />

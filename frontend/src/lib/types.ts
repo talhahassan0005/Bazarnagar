@@ -600,6 +600,10 @@ export interface ActivityLogPage {
 
 export interface AnalyticsDayRow {
   date: string;
+  newSellers: number;
+  newStores: number;
+  newProducts: number;
+  newBuyers: number;
   storeViews: number;
   productViews: number;
   whatsappClicks: number;
