@@ -29,7 +29,7 @@ import { Badge, LoadingPanel } from "@/components/ui";
 import { useAppSelector } from "@/store/hooks";
 
 /** Flip to true to bring the Date-wise Analytics tab back in the sidebar. */
-const SHOW_DATE_ANALYTICS = false;
+const SHOW_DATE_ANALYTICS = true;
 
 const ALL_NAV: NavItem[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard, exact: true },
