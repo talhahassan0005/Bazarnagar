@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Search, Trash2 } from "lucide-react";
-import { BrandLoader, Button, ConfirmDialog } from "@/components/ui";
+import { ExternalLink, Search, Tag, Trash2 } from "lucide-react";
+import { BrandLoader, Button, ConfirmDialog, Input, Modal } from "@/components/ui";
 import { PageHeader } from "@/components/layout/DashboardShell";
 import { Paginated } from "@/components/domain/Pagination";
 import { DataTable, type Column } from "@/components/domain/DataTable";
@@ -12,7 +12,7 @@ import {
   ModerationBadge,
   ProductStatusBadge,
 } from "@/components/domain/StatusBadges";
-import { useGetAllProductsQuery, useAdminDeleteProductMutation } from "@/store/apiSlice";
+import { useGetAllProductsQuery, useAdminDeleteProductMutation, useAdminUpdateProductTagsMutation } from "@/store/apiSlice";
 import { useAppDispatch } from "@/store/hooks";
 import { addToast } from "@/store/uiSlice";
 import { MODERATION_META } from "@/lib/constants";
@@ -25,9 +25,12 @@ export default function AdminProductsPage() {
   const dispatch = useAppDispatch();
   const { data, isLoading } = useGetAllProductsQuery();
   const [deleteProduct, { isLoading: isDeleting }] = useAdminDeleteProductMutation();
+  const [updateTags, { isLoading: isSavingTags }] = useAdminUpdateProductTagsMutation();
   const [q, setQ] = useState("");
   const [mod, setMod] = useState("");
   const [toDelete, setToDelete] = useState<ProductWithStore | null>(null);
+  const [tagTarget, setTagTarget] = useState<ProductWithStore | null>(null);
+  const [tagInput, setTagInput] = useState("");
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -37,6 +40,23 @@ export default function AdminProductsPage() {
       setToDelete(null);
     } catch (err) {
       dispatch(addToast(getErrorMessage(err, "Failed to delete"), "error"));
+    }
+  }
+
+  function openTagEditor(p: ProductWithStore) {
+    setTagTarget(p);
+    setTagInput(p.tags?.join(", ") ?? "");
+  }
+
+  async function saveTags() {
+    if (!tagTarget) return;
+    try {
+      const tags = tagInput.split(",").map((t) => t.trim()).filter(Boolean);
+      await updateTags({ id: tagTarget.id, tags }).unwrap();
+      dispatch(addToast("Tags updated", "success"));
+      setTagTarget(null);
+    } catch (err) {
+      dispatch(addToast(getErrorMessage(err, "Failed to update tags"), "error"));
     }
   }
 
@@ -76,7 +96,9 @@ export default function AdminProductsPage() {
       className: "text-right",
       cell: (p) => (
         <div className="flex items-center justify-end gap-1">
-          {/* Admins can open the page even before the product is approved. */}
+          <button onClick={() => openTagEditor(p)} className="rounded-lg p-2 text-slate-400 hover:bg-brand-50 hover:text-brand-500" aria-label="Edit tags">
+            <Tag className="h-4 w-4" />
+          </button>
           <Button
             href={`/store/${p.store.slug}/product/${p.id}`}
             target="_blank"
@@ -127,6 +149,33 @@ export default function AdminProductsPage() {
         />
         )}
       </Paginated>
+
+      <Modal
+        open={!!tagTarget}
+        onClose={() => setTagTarget(null)}
+        title={`Edit Tags — ${tagTarget?.name ?? ""}`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setTagTarget(null)}>Cancel</Button>
+            <Button onClick={saveTags} loading={isSavingTags}>Save</Button>
+          </>
+        }
+      >
+        <Input
+          label="Tags"
+          value={tagInput}
+          placeholder="kurti, embroidered, lawn"
+          hint="Comma-separated search keywords."
+          onChange={(e) => setTagInput(e.target.value)}
+        />
+        {tagTarget?.tags && tagTarget.tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {tagTarget.tags.map((t) => (
+              <span key={t} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">{t}</span>
+            ))}
+          </div>
+        )}
+      </Modal>
 
       <ConfirmDialog
         open={!!toDelete}

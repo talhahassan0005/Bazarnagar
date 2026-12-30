@@ -294,6 +294,10 @@ export const apiSlice = createApi({
       query: (id) => ({ url: `/admin/products/${id}`, method: "DELETE" }),
       invalidatesTags: ["Product"],
     }),
+    adminUpdateProductTags: builder.mutation<Product, { id: string; tags: string[] }>({
+      query: ({ id, tags }) => ({ url: `/admin/products/${id}/tags`, method: "PATCH", body: { tags } }),
+      invalidatesTags: ["Product"],
+    }),
     boostProduct: builder.mutation<
       Product,
       { id: string; days: number; method: PaymentRequestMethod; reference: string; proofUrl?: string }
@@ -640,6 +644,7 @@ export const {
   useUpdateProductMutation,
   useDeleteProductMutation,
   useAdminDeleteProductMutation,
+  useAdminUpdateProductTagsMutation,
   useBoostProductMutation,
   useGetBoostPricingQuery,
   useChangePlanMutation,

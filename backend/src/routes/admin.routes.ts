@@ -23,6 +23,7 @@ import {
   getStoreSocialClicks,
   markStoreReviewed,
   moderateProductStatus,
+  updateProductTags,
   removeProduct,
   recordPayment,
   getSellerPayments,
@@ -90,6 +91,7 @@ router.get("/stores/:id/social-clicks", getStoreSocialClicks);
 
 router.get("/products", getAllProducts);
 router.patch("/products/:id/moderation", moderateProductStatus);
+router.patch("/products/:id/tags", updateProductTags);
 router.delete("/products/:id", removeProduct);
 
 router.get("/reviews", getAllReviews);

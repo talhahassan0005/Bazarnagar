@@ -477,6 +477,16 @@ export const moderateProductStatus = asyncHandler(async (req: Request, res: Resp
   res.json(product.toJSON());
 });
 
+const adminTagsSchema = z.object({ tags: z.array(z.string().trim().min(1)).max(30) });
+
+/** PATCH /api/admin/products/:id/tags — admin can update tags on any product. */
+export const updateProductTags = asyncHandler(async (req: Request, res: Response) => {
+  const { tags } = adminTagsSchema.parse(req.body);
+  const product = await Product.findByIdAndUpdate(req.params.id, { tags }, { new: true });
+  if (!product) throw new ApiError(404, "Product not found");
+  res.json(product.toJSON());
+});
+
 /** DELETE /api/admin/products/:id — remove an inappropriate product. */
 export const removeProduct = asyncHandler(async (req: Request, res: Response) => {
   const product = await Product.findByIdAndDelete(req.params.id);
