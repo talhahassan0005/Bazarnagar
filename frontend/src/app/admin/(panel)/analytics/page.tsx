@@ -100,6 +100,10 @@ export default function AdminAnalyticsPage() {
       cell: (r) => formatCount(r.newBuyers),
     },
     {
+      header: "Active Stores",
+      cell: (r) => formatCount(r.activeStores),
+    },
+    {
       header: "Store Views",
       cell: (r) => formatCount(r.storeViews),
     },
@@ -148,6 +152,7 @@ export default function AdminAnalyticsPage() {
             { label: "New Stores", value: data.totals.newStores },
             { label: "New Products", value: data.totals.newProducts },
             { label: "New Buyers", value: data.totals.newBuyers },
+            { label: "Active Stores", value: data.totals.activeStores },
             { label: "Store Views", value: data.totals.storeViews },
             { label: "Product Views", value: data.totals.productViews },
             { label: "WhatsApp", value: data.totals.whatsappClicks },

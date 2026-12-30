@@ -604,6 +604,7 @@ export interface AnalyticsDayRow {
   newStores: number;
   newProducts: number;
   newBuyers: number;
+  activeStores: number;
   storeViews: number;
   productViews: number;
   whatsappClicks: number;

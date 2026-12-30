@@ -1151,6 +1151,7 @@ const ANALYTICS_ZERO = {
   newStores: 0,
   newProducts: 0,
   newBuyers: 0,
+  activeStores: 0,
   storeViews: 0,
   productViews: 0,
   whatsappClicks: 0,
@@ -1164,7 +1165,7 @@ const ANALYTICS_ZERO = {
 async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
   const match = analyticsDateFilter(query);
 
-  const [events, sellers, stores, products, buyers] = await Promise.all([
+  const [events, sellers, stores, products, buyers, activeStoresPerDay] = await Promise.all([
     AnalyticsEvent.aggregate<{ _id: { date: string; type: string }; count: number }>([
       { $match: match },
       { $group: { _id: { date: dayKey, type: "$type" }, count: { $sum: 1 } } },
@@ -1173,6 +1174,10 @@ async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
     createdPerDay(Store, match),
     createdPerDay(Product, match),
     createdPerDay(Customer, match),
+    Store.aggregate<{ _id: string; count: number }>([
+      { $match: { status: "active" } },
+      { $group: { _id: dayKey, count: { $sum: 1 } } },
+    ]).then((rows) => new Map(rows.map((r) => [r._id, r.count]))),
   ]);
 
   const byDate = new Map<string, typeof ANALYTICS_ZERO>();
@@ -1186,6 +1191,7 @@ async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
   for (const [date, n] of stores) row(date).newStores = n;
   for (const [date, n] of products) row(date).newProducts = n;
   for (const [date, n] of buyers) row(date).newBuyers = n;
+  for (const [date, n] of activeStoresPerDay) row(date).activeStores = n;
   for (const { _id, count } of events) {
     const r = row(_id.date);
     switch (_id.type) {
@@ -1217,7 +1223,15 @@ async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
 
   const days = [...byDate.entries()]
     .map(([date, counts]) => ({ date, ...counts }))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  // activeStores per day → cumulative running total (oldest first, then reverse)
+  let cumActive = 0;
+  for (const d of days) {
+    cumActive += d.activeStores;
+    d.activeStores = cumActive;
+  }
+  days.reverse();
 
   const totals = days.reduce(
     (t, d) => {
@@ -1226,6 +1240,8 @@ async function dailyAnalytics(query: z.infer<typeof analyticsQuerySchema>) {
     },
     { ...ANALYTICS_ZERO }
   );
+  // activeStores total = latest cumulative value, not a sum of all days
+  totals.activeStores = days[0]?.activeStores ?? 0;
 
   return { days, totals };
 }
@@ -1245,6 +1261,7 @@ export const exportAnalytics = asyncHandler(async (req: Request, res: Response) 
     "New Stores",
     "New Products",
     "New Buyers",
+    "Active Stores",
     "Store Views",
     "Product Views",
     "WhatsApp Clicks",
@@ -1259,6 +1276,7 @@ export const exportAnalytics = asyncHandler(async (req: Request, res: Response) 
     d.newStores,
     d.newProducts,
     d.newBuyers,
+    d.activeStores,
     d.storeViews,
     d.productViews,
     d.whatsappClicks,
